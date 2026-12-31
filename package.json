@@ -1,0 +1,50 @@
+{
+  "name": "matome-taro",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config web/vite.config.ts",
+    "build:web": "vite build --config web/vite.config.ts",
+    "build:api": "node scripts/build-api.mjs",
+    "build": "npm run build:web && npm run build:api",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "infra:synth": "cdkd synth",
+    "infra:diff": "cdkd diff",
+    "infra:deploy": "npm run build && cdkd deploy --all --full-wait"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@aws-sdk/client-bedrock-agentcore": "^3.1194.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1194.0",
+    "@aws-sdk/client-cloudfront": "^3.1194.0",
+    "@aws-sdk/client-cloudwatch": "^3.1194.0",
+    "@aws-sdk/client-cognito-identity-provider": "^3.1194.0",
+    "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/client-ssm": "^3.1196.0",
+    "@aws-sdk/client-sts": "^3.1194.0",
+    "@aws-sdk/lib-dynamodb": "^3.1194.0",
+    "@resvg/resvg-wasm": "^2.6.2",
+    "fast-xml-parser": "^5.12.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "satori": "^0.67.1"
+  },
+  "devDependencies": {
+    "@cdkd/cli": "^0.384.16",
+    "@expo-google-fonts/noto-sans-jp": "^0.4.4",
+    "@types/aws-lambda": "^8.10.165",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
