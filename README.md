@@ -55,6 +55,6 @@ Claude CodeなどのAIエージェントに、このリポジトリのURLを渡�
 
 ## その他
 
-connpass APIは、運営から個別に許諾を得て利用しています。自分で公開する場合は[API利用規約](https://help.connpass.com/api/api-term)を確認してください。
+connpass APIを使うには、[APIキーの利用申請](https://help.connpass.com/api/)が必要です。ほかの人が使うサービスとして公開する場合は、事前にconnpassの運営に問い合わせて承諾を得てください。条件は[API利用規約](https://help.connpass.com/api/api-term)にあります。
 
 コードのライセンスは[Apache License 2.0](LICENSE)です。キャラクターの絵、OGP画像、アイコンは対象外なので、再利用しないでください。
