@@ -1,0 +1,5 @@
+dist
+cdk.out
+package-lock.json
+*.md
+*.html

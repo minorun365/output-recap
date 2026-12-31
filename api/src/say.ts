@@ -6,8 +6,13 @@ import { SOURCES, type Item, type SourceId } from '../../shared.js';
 import { generate, type Usage } from './llm.js';
 
 const key = () => `${process.env.HASH_SALT ?? ''}:item`;
-const mac = (src: string, title: string, date: string) => createHmac('sha256', key()).update(JSON.stringify([src, title, date])).digest('base64url').slice(0, 22);
-export const sign = (src: SourceId, items: Item[]): Item[] => items.map((x) => ({ ...x, sig: mac(src, x.title, x.date ?? '') }));
+const mac = (src: string, title: string, date: string) =>
+  createHmac('sha256', key())
+    .update(JSON.stringify([src, title, date]))
+    .digest('base64url')
+    .slice(0, 22);
+export const sign = (src: SourceId, items: Item[]): Item[] =>
+  items.map((x) => ({ ...x, sig: mac(src, x.title, x.date ?? '') }));
 
 export const MAX_ITEMS = 150;
 type Work = { src: SourceId; title: string; date?: string };
@@ -18,15 +23,18 @@ export function verified(v: unknown): Work[] {
   for (const x of v.slice(0, MAX_ITEMS)) {
     if (!x || typeof x !== 'object') continue;
     const { src, title, date = '', sig } = x as Record<string, unknown>;
-    if (typeof src !== 'string' || typeof title !== 'string' || typeof date !== 'string' || typeof sig !== 'string') continue;
+    if (typeof src !== 'string' || typeof title !== 'string' || typeof date !== 'string' || typeof sig !== 'string')
+      continue;
     if (!SOURCES.some((s) => s.id === src)) continue;
-    const a = Buffer.from(sig), b = Buffer.from(mac(src, title, date));
-    if (a.length === b.length && timingSafeEqual(a, b)) out.push({ src: src as SourceId, title, date: date || undefined });
+    const a = Buffer.from(sig),
+      b = Buffer.from(mac(src, title, date));
+    if (a.length === b.length && timingSafeEqual(a, b))
+      out.push({ src: src as SourceId, title, date: date || undefined });
   }
   return out;
 }
 
-// 1年の傾向を説明させると分析レポートのような文になるので、1件にだけ反応させる（2026-12-30 に Sonnet 5.6 で確認）
+// 1年の傾向を説明させると分析レポートのような文になるので、1件にだけ反応させる
 const SYSTEM = `技術者が1年間に書いた記事や登壇の一覧を渡します。あなたはその人の友だちで、一覧をスクロールしていて目に留まった1件に、Xのリプライのようにひとこと返します。文は本人が確かめてから、だれでも見られるページに載ります。
 
 書き方:
@@ -49,19 +57,30 @@ const SYSTEM = `技術者が1年間に書いた記事や登壇の一覧を渡し
 JSONの配列だけを返す。それぞれ違う1件を選んだ候補を4つ。一覧が短くて4つ選べないときは、同じ1件に違う言い方で返す。`;
 
 const LABEL = Object.fromEntries(SOURCES.map((s) => [s.id, s.label])) as Record<SourceId, string>;
-export const material = (works: Work[]) => works.map((w) => `${w.date ?? '日付なし'}|${LABEL[w.src]}|${w.title.replace(/\s+/g, ' ').slice(0, 120)}`).join('\n');
+export const material = (works: Work[]) =>
+  works.map((w) => `${w.date ?? '日付なし'}|${LABEL[w.src]}|${w.title.replace(/\s+/g, ' ').slice(0, 120)}`).join('\n');
 
 /** 形だけの検査。長さ・改行・URL・絵文字と、問いの形なのに「？」の無い文を見る */
 export function valid(s: unknown): s is string {
-  return typeof s === 'string' && [...s].length >= 8 && [...s].length <= 64 && !/[\n\r<>]|https?:|www\.|\p{Extended_Pictographic}/u.test(s) && !/か。?$/.test(s);
+  return (
+    typeof s === 'string' &&
+    [...s].length >= 8 &&
+    [...s].length <= 64 &&
+    !/[\n\r<>]|https?:|www\.|\p{Extended_Pictographic}/u.test(s) &&
+    !/か。?$/.test(s)
+  );
 }
 export function parse(text: string): string[] {
   const m = /\[[\s\S]*\]/.exec(text);
   if (!m) return [];
   try {
-    const all = (JSON.parse(m[0]) as unknown[]).map((s) => (typeof s === 'string' ? s.trim().replace(/^「([^「」]*)」$/, '$1') : s)).filter(valid);
+    const all = (JSON.parse(m[0]) as unknown[])
+      .map((s) => (typeof s === 'string' ? s.trim().replace(/^「([^「」]*)」$/, '$1') : s))
+      .filter(valid);
     return [...new Set(all)].slice(0, 4);
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 /** 一言の候補。作れなかったときは空（控えの文は出さず、一言なしで進んでもらう） */

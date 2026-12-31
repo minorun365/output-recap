@@ -8,6 +8,7 @@ export const testKey = (salt: string) => createHash('sha256').update(`${salt}:e2
 export function isTester(sent: string | undefined, salt = process.env.HASH_SALT ?? ''): boolean {
   // salt が既定値や空の環境（手元）では、誰でも鍵を作れるので使わせない
   if (!sent || salt.length < 16) return false;
-  const a = Buffer.from(sent), b = Buffer.from(testKey(salt));
+  const a = Buffer.from(sent),
+    b = Buffer.from(testKey(salt));
   return a.length === b.length && timingSafeEqual(a, b);
 }

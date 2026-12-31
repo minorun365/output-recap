@@ -1,5 +1,5 @@
 {
-  "name": "matome-taro",
+  "name": "output-recap",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -10,6 +10,10 @@
     "build": "npm run build:web && npm run build:api",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "lint": "oxlint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
     "infra:synth": "cdkd synth",
     "infra:diff": "cdkd diff",
     "infra:deploy": "npm run build && cdkd deploy --all --full-wait"
@@ -42,6 +46,8 @@
     "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.8.1",
     "esbuild": "^0.28.2",
+    "oxlint": "^1.100.0",
+    "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",

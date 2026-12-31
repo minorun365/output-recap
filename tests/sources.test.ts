@@ -19,7 +19,8 @@ describe('normalize', () => {
     expect(() => normalize('group', 'a.b')).toThrow(InputError);
   });
   it('URL やパスに割り込む文字を通さない', () => {
-    for (const bad of ['../etc', 'a b', 'a%2Fb', 'a"b', '', 'x'.repeat(41)]) expect(() => normalize('qiita', bad)).toThrow(InputError);
+    for (const bad of ['../etc', 'a b', 'a%2Fb', 'a"b', '', 'x'.repeat(41)])
+      expect(() => normalize('qiita', bad)).toThrow(InputError);
   });
   it('著者名は制御文字と引用符を除き、短すぎるものを断る', () => {
     expect(normalize('book', ' 御田　稔 ')).toBe('御田 稔');

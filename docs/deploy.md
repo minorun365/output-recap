@@ -38,8 +38,8 @@ infra/scripts/domain.pyのauth-cert、auth-alias、google-idpを使います。�
 | 内容 | ファイル |
 |---|---|
 | サイトの名前とOGP | web/index.html |
-| 規約と連絡先 | web/src/App.tsx、web/public/terms.html |
-| 利用回数の上限 | api/src/handler.ts、infra/lib/edge-stack.ts |
+| 規約と連絡先 | web/src/intro.tsx、web/public/terms.html |
+| 利用回数の上限 | api/src/limits.ts、infra/lib/edge-stack.ts |
 
 ## 開発
 

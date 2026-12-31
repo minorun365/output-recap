@@ -14,7 +14,11 @@ const MAX_PAGES = 5;
 const MONTHS = Array.from({ length: 12 }, (_, i) => `${YEAR}${String(i + 1).padStart(2, '0')}`).join(',');
 
 /** 順番が回ってくるまで待ちきれない。画面は wait 秒おいて同じ内容を送り直す */
-export class QueueError extends Error { constructor(readonly wait: number) { super('queue'); } }
+export class QueueError extends Error {
+  constructor(readonly wait: number) {
+    super('queue');
+  }
+}
 /** キーが無い・止められた。呼ぶ側は Web 検索に切り替える */
 export class KeyError extends Error {}
 
@@ -26,7 +30,9 @@ export type Deps = {
   slot: (maxWaitMs: number) => Promise<{ ok: boolean; waitMs: number }>;
   load: (path: string) => Promise<Page | undefined>;
   save: (path: string, page: Page) => Promise<unknown>;
-  now: () => number; sleep: (ms: number) => Promise<unknown>; fetch: typeof fetch;
+  now: () => number;
+  sleep: (ms: number) => Promise<unknown>;
+  fetch: typeof fetch;
 };
 
 const ssm = new SSMClient({});
@@ -34,8 +40,13 @@ let cached: { key?: string; until: number } | undefined;
 async function key(): Promise<string> {
   if (!cached || cached.until < Date.now()) {
     let v: string | undefined;
-    try { v = (await ssm.send(new GetParameterCommand({ Name: process.env.CONNPASS_PARAM!, WithDecryption: true }))).Parameter?.Value?.trim(); }
-    catch (e) { if ((e as Error).name !== 'ParameterNotFound') throw e; }
+    try {
+      v = (
+        await ssm.send(new GetParameterCommand({ Name: process.env.CONNPASS_PARAM!, WithDecryption: true }))
+      ).Parameter?.Value?.trim();
+    } catch (e) {
+      if ((e as Error).name !== 'ParameterNotFound') throw e;
+    }
     // 差し替えたキーが5分で行き渡るようにする
     cached = { key: v, until: Date.now() + 300_000 };
   }
@@ -43,9 +54,13 @@ async function key(): Promise<string> {
   return cached.key;
 }
 const live: Deps = {
-  key, slot: (max) => store.slot('connpass', EVERY_MS, max),
-  load: (path) => store.get<Page>(`connpass#${store.hash(path)}`), save: (path, page) => store.put(`connpass#${store.hash(path)}`, page, 3600),
-  now: Date.now, sleep: (ms) => new Promise((r) => setTimeout(r, ms)), fetch: (...a) => fetch(...a),
+  key,
+  slot: (max) => store.slot('connpass', EVERY_MS, max),
+  load: (path) => store.get<Page>(`connpass#${store.hash(path)}`),
+  save: (path, page) => store.put(`connpass#${store.hash(path)}`, page, 3600),
+  now: Date.now,
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+  fetch: (...a) => fetch(...a),
 };
 
 async function page(path: string, deadline: number, d: Deps): Promise<Page> {
@@ -57,8 +72,15 @@ async function page(path: string, deadline: number, d: Deps): Promise<Page> {
   if (!s.ok) throw new QueueError(Math.ceil(s.waitMs / 1000));
   if (s.waitMs > 0) await d.sleep(s.waitMs);
   let res: Response;
-  try { res = await d.fetch(`${BASE}${path}`, { headers: { 'x-api-key': k, 'user-agent': UA, accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(8000) }); }
-  catch (e) { throw new UpstreamError(`connpass ${(e as Error).name}`); }
+  try {
+    res = await d.fetch(`${BASE}${path}`, {
+      headers: { 'x-api-key': k, 'user-agent': UA, accept: 'application/json' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (e) {
+    throw new UpstreamError(`connpass ${(e as Error).name}`);
+  }
   if (res.status === 401 || res.status === 403) throw new KeyError(`status ${res.status}`);
   // 429 のときに続けて呼ばない（connpass のヘルプの案内）
   if (res.status === 429) throw new QueueError(15);
@@ -66,9 +88,17 @@ async function page(path: string, deadline: number, d: Deps): Promise<Page> {
   const body = (await res.json()) as { results_returned?: number; results_available?: number; events?: Raw[] };
   const events = body.events ?? [];
   const p: Page = {
-    returned: Number(body.results_returned) || events.length, available: Number(body.results_available) || 0,
+    returned: Number(body.results_returned) || events.length,
+    available: Number(body.results_available) || 0,
     // 説明文・住所・主催者の名前は使わないので、ここで捨てる
-    rows: events.filter((e) => e.open_status !== 'cancelled').map((e) => ({ id: Number(e.id), title: clean(String(e.title ?? '')), url: String(e.url ?? ''), day: jstDay(e.started_at ?? undefined) })),
+    rows: events
+      .filter((e) => e.open_status !== 'cancelled')
+      .map((e) => ({
+        id: Number(e.id),
+        title: clean(String(e.title ?? '')),
+        url: String(e.url ?? ''),
+        day: jstDay(e.started_at ?? undefined),
+      })),
   };
   await d.save(path, p);
   return p;
@@ -81,15 +111,26 @@ async function all(path: string, deadline: number, d: Deps): Promise<Row[]> {
     start += p.returned;
     if (!p.returned || start > p.available) break;
   }
-  return rows.filter((r) => inYear(r.day) && r.title && /^https:\/\/([a-z0-9-]+\.)?connpass\.com\/event\/\d+\/$/.test(r.url));
+  return rows.filter(
+    (r) => inYear(r.day) && r.title && /^https:\/\/([a-z0-9-]+\.)?connpass\.com\/event\/\d+\/$/.test(r.url),
+  );
 }
-const item = (r: Row, roles?: Item['roles']): Item => ({ id: `connpass:${r.id}`, kind: 'event', title: r.title, url: r.url, date: r.day, from: 'connpass', ...(roles ? { roles } : {}) });
+const item = (r: Row, roles?: Item['roles']): Item => ({
+  id: `connpass:${r.id}`,
+  kind: 'event',
+  title: r.title,
+  url: r.url,
+  date: r.day,
+  from: 'connpass',
+  ...(roles ? { roles } : {}),
+});
 const sort = (items: Item[]) => items.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 300);
 
 /** その人が発表したイベント。host のときは管理しているイベントも合わせ、両方に出る回は1件にまとめる */
 export async function byPerson(id: string, host: boolean, deadline: number, d: Deps = live): Promise<Item[]> {
   const out = new Map<number, Item>();
-  for (const r of await all(`/users/${encodeURIComponent(id)}/presenter_events/?`, deadline, d)) out.set(r.id, item(r, { talk: true }));
+  for (const r of await all(`/users/${encodeURIComponent(id)}/presenter_events/?`, deadline, d))
+    out.set(r.id, item(r, { talk: true }));
   if (host) {
     for (const r of await all(`/events/?owner_nickname=${encodeURIComponent(id)}&ym=${MONTHS}&order=2&`, deadline, d)) {
       out.set(r.id, item(r, { ...out.get(r.id)?.roles, host: true }));
@@ -99,5 +140,7 @@ export async function byPerson(id: string, host: boolean, deadline: number, d: D
 }
 /** グループのイベント。その人が登壇・主催したかは分からないので、役割は本人が選ぶ */
 export async function byGroup(sub: string, deadline: number, d: Deps = live): Promise<Item[]> {
-  return sort((await all(`/events/?subdomain=${encodeURIComponent(sub)}&ym=${MONTHS}&order=2&`, deadline, d)).map((r) => item(r)));
+  return sort(
+    (await all(`/events/?subdomain=${encodeURIComponent(sub)}&ym=${MONTHS}&order=2&`, deadline, d)).map((r) => item(r)),
+  );
 }

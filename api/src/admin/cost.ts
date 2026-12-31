@@ -15,14 +15,22 @@ export const PRICE = {
   wafMonth: 5 + 7, // WAF：Web ACL $5＋規則7つ×$1（MatomeEdge）
   wafReq: 0.6 / 1e6,
   brave: 5 / 1000,
-  sayIn: 2 / 1e6, sayOut: 10 / 1e6, // Claude Sonnet 5.6（Claude API・Bedrock の global とも同じ）。クレジットで払った分も定価で数える
+  sayIn: 2 / 1e6,
+  sayOut: 10 / 1e6, // Claude Sonnet 5.6（Claude API・Bedrock の global とも同じ）。クレジットで払った分も定価で数える
 };
 export const YEN = 150;
 // Lambda のメモリ（GB）。app-stack.ts と同じ値
 const MEM: Record<string, number> = { 'matome-taro-api': 2, 'matome-taro-admin': 0.5 };
 const TABLES = ['matome-taro', 'matome-taro-events'];
 
-export type Usage = { lambdaMs: Record<string, number>; lambdaReq: number; ddbRead: number; ddbWrite: number; cfReq: number; cfBytes: number };
+export type Usage = {
+  lambdaMs: Record<string, number>;
+  lambdaReq: number;
+  ddbRead: number;
+  ddbWrite: number;
+  cfReq: number;
+  cfBytes: number;
+};
 export type Cost = { lambda: number; dynamodb: number; cloudfront: number; waf: number; brave: number; claude: number };
 export type Tokens = { tin: number; tout: number };
 export const total = (c: Cost) => c.lambda + c.dynamodb + c.cloudfront + c.waf + c.brave + c.claude;
@@ -51,15 +59,32 @@ async function distribution(): Promise<string | undefined> {
 }
 
 const q = (id: string, ns: string, name: string, dims: Record<string, string>): MetricDataQuery => ({
-  Id: id, ReturnData: true,
-  MetricStat: { Metric: { Namespace: ns, MetricName: name, Dimensions: Object.entries(dims).map(([Name, Value]) => ({ Name, Value })) }, Period: 3600, Stat: 'Sum' },
+  Id: id,
+  ReturnData: true,
+  MetricStat: {
+    Metric: {
+      Namespace: ns,
+      MetricName: name,
+      Dimensions: Object.entries(dims).map(([Name, Value]) => ({ Name, Value })),
+    },
+    Period: 3600,
+    Stat: 'Sum',
+  },
 });
-async function sums(client: CloudWatchClient, queries: MetricDataQuery[], start: Date, end: Date): Promise<Record<string, number>> {
+async function sums(
+  client: CloudWatchClient,
+  queries: MetricDataQuery[],
+  start: Date,
+  end: Date,
+): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   let token: string | undefined;
   do {
-    const r = await client.send(new GetMetricDataCommand({ MetricDataQueries: queries, StartTime: start, EndTime: end, NextToken: token }));
-    for (const m of r.MetricDataResults ?? []) out[m.Id!] = (out[m.Id!] ?? 0) + (m.Values ?? []).reduce((a, v) => a + v, 0);
+    const r = await client.send(
+      new GetMetricDataCommand({ MetricDataQueries: queries, StartTime: start, EndTime: end, NextToken: token }),
+    );
+    for (const m of r.MetricDataResults ?? [])
+      out[m.Id!] = (out[m.Id!] ?? 0) + (m.Values ?? []).reduce((a, v) => a + v, 0);
     token = r.NextToken;
   } while (token);
   return out;
@@ -69,17 +94,32 @@ async function sums(client: CloudWatchClient, queries: MetricDataQuery[], start:
 export async function usage(start: Date, end: Date): Promise<Usage> {
   const fns = Object.keys(MEM);
   const local = [
-    ...fns.flatMap((fn, i) => [q(`ld${i}`, 'AWS/Lambda', 'Duration', { FunctionName: fn }), q(`li${i}`, 'AWS/Lambda', 'Invocations', { FunctionName: fn })]),
-    ...TABLES.flatMap((t, i) => [q(`dr${i}`, 'AWS/DynamoDB', 'ConsumedReadCapacityUnits', { TableName: t }), q(`dw${i}`, 'AWS/DynamoDB', 'ConsumedWriteCapacityUnits', { TableName: t })]),
+    ...fns.flatMap((fn, i) => [
+      q(`ld${i}`, 'AWS/Lambda', 'Duration', { FunctionName: fn }),
+      q(`li${i}`, 'AWS/Lambda', 'Invocations', { FunctionName: fn }),
+    ]),
+    ...TABLES.flatMap((t, i) => [
+      q(`dr${i}`, 'AWS/DynamoDB', 'ConsumedReadCapacityUnits', { TableName: t }),
+      q(`dw${i}`, 'AWS/DynamoDB', 'ConsumedWriteCapacityUnits', { TableName: t }),
+    ]),
   ];
   const id = await distribution().catch(() => undefined);
-  const edge = id ? [q('cr', 'AWS/CloudFront', 'Requests', { DistributionId: id, Region: 'Global' }), q('cb', 'AWS/CloudFront', 'BytesDownloaded', { DistributionId: id, Region: 'Global' })] : [];
-  const [a, b] = await Promise.all([sums(tokyo, local, start, end), edge.length ? sums(virginia, edge, start, end) : Promise.resolve({} as Record<string, number>)]);
+  const edge = id
+    ? [
+        q('cr', 'AWS/CloudFront', 'Requests', { DistributionId: id, Region: 'Global' }),
+        q('cb', 'AWS/CloudFront', 'BytesDownloaded', { DistributionId: id, Region: 'Global' }),
+      ]
+    : [];
+  const [a, b] = await Promise.all([
+    sums(tokyo, local, start, end),
+    edge.length ? sums(virginia, edge, start, end) : Promise.resolve({} as Record<string, number>),
+  ]);
   return {
     lambdaMs: Object.fromEntries(fns.map((fn, i) => [fn, a[`ld${i}`] ?? 0])),
     lambdaReq: fns.reduce((s, _, i) => s + (a[`li${i}`] ?? 0), 0),
     ddbRead: TABLES.reduce((s, _, i) => s + (a[`dr${i}`] ?? 0), 0),
     ddbWrite: TABLES.reduce((s, _, i) => s + (a[`dw${i}`] ?? 0), 0),
-    cfReq: b.cr ?? 0, cfBytes: b.cb ?? 0,
+    cfReq: b.cr ?? 0,
+    cfBytes: b.cb ?? 0,
   };
 }

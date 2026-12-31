@@ -18,13 +18,27 @@ export class IdentityStack extends cdk.Stack {
     const pool = cognito.UserPool.fromUserPoolId(this, 'AdminPool', ADMIN_POOL_ID);
     // クライアント ID は監視ダッシュボードの Lambda が名前（matome-taro-admin）で引く（東京のスタックへリージョンをまたいで渡せないため）
     const admin = new cognito.UserPoolClient(this, 'AdminClient', {
-      userPool: pool, userPoolClientName: 'matome-taro-admin', generateSecret: false, preventUserExistenceErrors: true,
-      authFlows: { user: true }, supportedIdentityProviders: [cognito.UserPoolClientIdentityProvider.COGNITO],
-      oAuth: { flows: { authorizationCodeGrant: true }, scopes: [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL],
-        callbackUrls: [`${ADMIN_BASE}callback`], logoutUrls: [ADMIN_BASE] },
-      idTokenValidity: cdk.Duration.minutes(60), accessTokenValidity: cdk.Duration.minutes(60), refreshTokenValidity: cdk.Duration.days(30),
+      userPool: pool,
+      userPoolClientName: 'matome-taro-admin',
+      generateSecret: false,
+      preventUserExistenceErrors: true,
+      authFlows: { user: true },
+      supportedIdentityProviders: [cognito.UserPoolClientIdentityProvider.COGNITO],
+      oAuth: {
+        flows: { authorizationCodeGrant: true },
+        scopes: [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL],
+        callbackUrls: [`${ADMIN_BASE}callback`],
+        logoutUrls: [ADMIN_BASE],
+      },
+      idTokenValidity: cdk.Duration.minutes(60),
+      accessTokenValidity: cdk.Duration.minutes(60),
+      refreshTokenValidity: cdk.Duration.days(30),
     });
     // 新しいマネージドログインは、クライアントごとに見た目の設定が無いとログイン画面を出さない
-    new cognito.CfnManagedLoginBranding(this, 'AdminLoginBranding', { userPoolId: ADMIN_POOL_ID, clientId: admin.userPoolClientId, useCognitoProvidedValues: true });
+    new cognito.CfnManagedLoginBranding(this, 'AdminLoginBranding', {
+      userPoolId: ADMIN_POOL_ID,
+      clientId: admin.userPoolClientId,
+      useCognitoProvidedValues: true,
+    });
   }
 }
