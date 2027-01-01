@@ -8,10 +8,10 @@ https://matome.minoruonda.com で公開しています。無料で、ログイ�
 
 ## 機能
 
-QiitaなどのIDを入れると、その年の記事や登壇を探して一覧にします。数えるものを選ぶとカード画像ができるので、結果ページのURLと一緒にXへ投稿できます。
+QiitaなどのIDを入れると、その年の記事や登壇を探して一覧にします。数えるものを選ぶとカード画像ができ、結果ページのURLと一緒にXへ投稿できます。
 
 - 記事や登壇のタイトルを読んで、AIが結果ページに一言コメントを付けます
-- 見つからなかった分は、件数を手で足せます
+- 見つからなかった分は、自分で件数を足せます
 - 6桁の合言葉かGoogleログインを使うと、スマホで始めた続きをPCで開けます
 
 Qiita、Zenn、note、はてなブログ、Speaker Deck、Docswell、connpassに対応しています。書籍は国立国会図書館サーチで探します。
@@ -30,7 +30,7 @@ Claude CodeなどのAIエージェントに、このリポジトリのURLを渡�
 
 自分でコマンドを打つ場合は、Node.jsとuv、AWSの認証情報、Route 53で管理しているドメインを用意します。イベントの検索に使うBrave SearchのAPIキーも必要です。
 
-1. オレゴンリージョンのAgentCore Identityに、braveという名前でBrave SearchのAPIキーを登録します。
+1. オレゴンリージョンのAgentCore Identityに、Brave SearchのAPIキーをbraveという名前で登録します。
 2. 公開するドメインとデプロイ先を環境変数に入れます。
 
    ```sh
@@ -57,4 +57,4 @@ Claude CodeなどのAIエージェントに、このリポジトリのURLを渡�
 
 connpass APIを使うには、[APIキーの利用申請](https://help.connpass.com/api/)が必要です。ほかの人が使うサービスとして公開する場合は、事前にconnpassの運営に問い合わせて承諾を得てください。条件は[API利用規約](https://help.connpass.com/api/api-term)にあります。
 
-コードのライセンスは[Apache License 2.0](LICENSE)です。キャラクターの絵、OGP画像、アイコンは対象外なので、再利用しないでください。
+コードのライセンスは[Apache License 2.0](LICENSE)です。キャラクターの絵、OGP画像、アイコンはこのライセンスの対象外なので、再利用しないでください。
